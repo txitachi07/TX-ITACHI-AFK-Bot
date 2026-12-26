@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:node_flutter/node_flutter.dart';
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
@@ -178,6 +180,10 @@ class _HomePageState extends State<HomePage> {
   bool _loading = true;
   bool _saving = false;
   String _syncStatus = 'Loading cloud settings…';
+  bool _engineStarting = false;
+  bool _engineReady = false;
+  String _engineStatus = 'Not started';
+  StreamSubscription<Map<String, dynamic>>? _engineSubscription;
 
   DocumentReference<Map<String, dynamic>> get _settingsDoc =>
       FirebaseFirestore.instance
@@ -212,6 +218,38 @@ class _HomePageState extends State<HomePage> {
       _edition = data['edition'] as String? ?? _edition;
       _javaAuth = data['javaAuth'] as String? ?? _javaAuth;
     });
+  }
+
+  Future<void> _startLocalEngine() async {
+    if (_engineStarting || _engineReady) return;
+    setState(() {
+      _engineStarting = true;
+      _engineStatus = 'Starting embedded Node.js…';
+    });
+    try {
+      _engineSubscription ??= Nodejs.onMessageReceived.listen((event) {
+        final channel = (event['channelName'] ?? event['tag'])?.toString();
+        final message = event['message']?.toString();
+        if (channel == 'engine' && message == 'READY' && mounted) {
+          setState(() {
+            _engineReady = true;
+            _engineStarting = false;
+            _engineStatus = 'Local Node.js engine ready';
+          });
+        }
+      });
+      await Nodejs.start();
+      if (mounted && !_engineReady) {
+        setState(() => _engineStatus = 'Node.js launched; waiting for engine handshake…');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _engineStarting = false;
+          _engineStatus = 'Engine failed to start: $error';
+        });
+      }
+    }
   }
 
   Future<void> _loadSettings() async {
@@ -275,6 +313,7 @@ class _HomePageState extends State<HomePage> {
     _port.dispose();
     _botName.dispose();
     _owners.dispose();
+    _engineSubscription?.cancel();
     super.dispose();
   }
 
@@ -312,13 +351,35 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 18),
             const _SectionTitle('LOCAL BOT ENGINE'),
             const SizedBox(height: 8),
-            const Card(child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'The Android app interface is ready for cloud settings. The embedded Java and Bedrock bot runtime is not connected yet, so START BOT remains disabled.',
-                style: TextStyle(color: Colors.white70, height: 1.4),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Icon(
+                        _engineReady ? Icons.check_circle : Icons.memory,
+                        color: _engineReady ? const Color(0xFF75D99C) : Colors.white70,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(_engineStatus)),
+                    ]),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: _engineStarting || _engineReady ? null : _startLocalEngine,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(_engineStarting ? 'STARTING…' : _engineReady ? 'ENGINE RUNNING' : 'START LOCAL ENGINE'),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Stage 1 test: starts the embedded Node.js engine on this phone and checks its message bridge. Minecraft Bedrock connection is not enabled yet.',
+                      style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-            )),
+            ),
             const SizedBox(height: 18),
             const _SectionTitle('SERVER CONNECTION'),
             const SizedBox(height: 8),
