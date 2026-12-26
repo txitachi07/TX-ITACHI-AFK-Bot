@@ -9,7 +9,7 @@
     "check": "node --check index.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "dependencies": {
     "bedrock-protocol": "^3.62.0",
