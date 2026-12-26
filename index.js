@@ -93,7 +93,10 @@ function auth(req,res,next){
 }
 app.get('/api/status',(_req,res)=>res.json(status()));
 app.post('/api/chat',auth,(req,res)=>{try{sendChat(req.body?.message);res.json({ok:true});}catch(e){res.status(400).json({error:e.message});}});
-app.post('/api/plan',auth,async(req,res)=>{\n  try { const plan=await planTask(req.body?.request,{endpoint:process.env.AI_API_BASE,apiKey:process.env.AI_API_KEY,model:process.env.AI_MODEL}); res.json({ok:true,plan,execution:'not automatic; review and issue an explicit command'}); } catch(e) { res.status(400).json({error:e.message}); }\n});\napp.post('/api/command',auth,(req,res)=>{
+app.post('/api/plan',auth,async(req,res)=>{
+  try { const plan=await planTask(req.body?.request,{endpoint:process.env.AI_API_BASE,apiKey:process.env.AI_API_KEY,model:process.env.AI_MODEL}); res.json({ok:true,plan,execution:'not automatic; review and issue an explicit command'}); } catch(e) { res.status(400).json({error:e.message}); }
+});
+app.post('/api/command',auth,(req,res)=>{
   const command=String(req.body?.command||'').trim();
   if(!command)return res.status(400).json({error:'Command is required.'});
   const result=tasks.handle('dashboard-owner','!companion '+command);
