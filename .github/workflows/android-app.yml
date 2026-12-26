@@ -22,7 +22,7 @@ jobs:
           channel: stable
       - name: Generate Android platform project
         working-directory: companion_app
-        run: flutter create --platforms=android --project-name minecraft_ai_player .
+        run: flutter create --platforms=android --project-name minecraft_ai_player --org com.txitachi07 .
       - name: Remove generated placeholder test
         working-directory: companion_app
         run: rm -f test/widget_test.dart
