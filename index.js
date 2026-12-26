@@ -113,6 +113,9 @@ app.post('/api/command',auth,(req,res)=>{
   if(!result)return res.status(400).json({error:'Command not recognized.'});
   res.json({ok:true,note:'Command accepted by task router. World actions remain disabled until a Bedrock world-action adapter is integrated.'});
 });
+app.get('/app',(_req,res)=>res.sendFile(path.join(__dirname,'public','app.html')));
+app.get('/app.webmanifest',(_req,res)=>res.sendFile(path.join(__dirname,'public','app.webmanifest')));
+app.get('/app-sw.js',(_req,res)=>res.sendFile(path.join(__dirname,'public','app-sw.js')));
 app.get('/',(_req,res)=>res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCVerse Companion AI</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:22px;background:#101827;color:#e5edf7;font:15px system-ui}main{max-width:900px;margin:4vh auto;background:#192638;border:1px solid #30445e;border-radius:18px;padding:24px}h1{margin:0;font-size:30px}.muted{color:#9fb0c5}.status{font-size:21px;font-weight:700;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.tile{background:#101b2b;padding:14px;border-radius:12px}.label{font-size:11px;color:#9fb0c5;text-transform:uppercase}.value{font-weight:650;margin-top:7px;overflow-wrap:anywhere}input,button{width:100%;padding:12px;border-radius:9px;border:1px solid #405875;background:#0e1928;color:white;font:inherit}button{background:#2563eb;border:0;cursor:pointer;font-weight:700;margin-top:8px}form{display:grid;gap:9px;margin-top:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101b2b;padding:12px;border-radius:10px;color:#cbd5e1}#notice{min-height:20px;color:#a7f3d0}</style></head><body><main>
 <h1>MCVerse Companion AI</h1><p class="muted">Bedrock companion • status, chat, task memory</p><div class="status" id="status">Loading…</div>
