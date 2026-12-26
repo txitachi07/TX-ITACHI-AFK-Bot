@@ -37,7 +37,7 @@ function sendChat(message) {
   if(!text || text.length>240) throw new Error('Chat message must be 1–240 characters.');
   client.queue('text',{type:'chat',needs_translation:false,source_name:client.username,xuid:'',platform_chat_id:'',filtered_message:text,message:text});
 }
-const tasks=new TaskEngine({memory,sendChat,getStatus:status,allowedPlayers:cfg.owners});
+const tasks=new TaskEngine({memory,sendChat,getStatus:status,allowedPlayers:[...cfg.owners,'dashboard-owner']});
 
 function reconnect() {
   if(stopped || !cfg.reconnect || timer) return;
