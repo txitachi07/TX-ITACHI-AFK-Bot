@@ -7,6 +7,7 @@ A Bedrock-native companion foundation for the MCVerse PaperMC + Geyser server.
 - Uses Microsoft/Xbox device-code authentication (no password stored in this repository).
 - Reconnects with capped backoff after disconnects.
 - Web dashboard with connection status and an authenticated chat control.
+- Installable Android-friendly PWA control centre at `/app` for status monitoring and AI task-plan previews.
 - In-game `!companion help`, `!companion status`, `!companion players`, and `!companion where` commands.
 - Initial world awareness from Bedrock packets: nearby player names/positions and the bot's position when provided by the server.
 - No AFK movement loops, fake uptime claims, embedded credentials, or hard-coded server secrets.
@@ -31,7 +32,7 @@ For Aternos, start the server first. A free cloud host may sleep or stop process
 ## Environment
 See `.env.example`. Authentication tokens are stored under `.auth/` and are excluded from Git.
 
-## Dashboard API
+## Companion control app\nOpen `https://<your-railway-domain>/app` on Android Chrome. Use the browser menu to install it to the home screen. The app monitors public read-only status and uses the dashboard token for protected task-plan requests. It is currently a control-app shell: plans are previews only and do not execute in-world actions.\n\n## Dashboard API
 - `GET /api/status` — public, read-only status
 - `POST /api/chat` — requires `Authorization: Bearer <DASHBOARD_TOKEN>`, JSON body `{"message":"Hello MCVerse!"}`
 
