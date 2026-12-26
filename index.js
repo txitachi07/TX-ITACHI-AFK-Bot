@@ -55,6 +55,7 @@ function connect() {
   try {
     client=bedrock.createClient({
       host:cfg.host,port:cfg.port,username:cfg.username,offline:false,profilesFolder:cfg.profiles,
+      raknetBackend:'jsp-raknet',useRaknetWorkers:false,
       onMsaCode:(data)=>{
         console.log('\n[Microsoft device sign-in]');
         console.log('URL: '+(data.verification_uri||data.verificationUri||'shown by authentication library'));
