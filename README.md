@@ -7,7 +7,8 @@ A Bedrock-native companion foundation for the MCVerse PaperMC + Geyser server.
 - Uses Microsoft/Xbox device-code authentication (no password stored in this repository).
 - Reconnects with capped backoff after disconnects.
 - Web dashboard with connection status and an authenticated chat control.
-- In-game `!companion help` and `!companion status` commands.
+- In-game `!companion help`, `!companion status`, `!companion players`, and `!companion where` commands.
+- Initial world awareness from Bedrock packets: nearby player names/positions and the bot's position when provided by the server.
 - No AFK movement loops, fake uptime claims, embedded credentials, or hard-coded server secrets.
 
 This is a foundation, not yet a full autonomous Minecraft player. The raw Bedrock protocol client does not provide Mineflayer-style world pathfinding, inventory planning, mining, crafting, or building. Those capabilities need a separate Bedrock world/action layer and must be tested against the exact Geyser setup before being advertised as working.
