@@ -6,7 +6,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "check": "node --check index.js && node --check src/memory-store.js && node --check src/task-engine.js && node --check src/ai-planner.js && node --check src/world-state.js",
+    "check": "node --check index.js && node --check src/memory-store.js && node --check src/task-engine.js && node --check src/command-brain.js && node --check src/ai-planner.js && node --check src/world-state.js",
     "test": "node --test"
   },
   "engines": {
