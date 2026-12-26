@@ -31,7 +31,7 @@ function status() {
     connectedSeconds:state.connectedAt ? Math.floor((Date.now()-state.connectedAt)/1000) : 0,
     reconnectAttempts:state.reconnectAttempts, lastError:state.lastError, lastChat:state.lastChat,
     recentTasks:memory.recentTasks(10), recentNotes:memory.recentNotes(10), world:world.snapshot(),
-    capabilities:{bedrockConnection:true,chat:state.spawned,worldActions:false,pathfinding:false,mining:false,crafting:false,building:false}
+    capabilities:{bedrockConnection:true,chat:state.spawned,worldAwareness:state.spawned,worldActions:false,pathfinding:false,mining:false,crafting:false,building:false}
   };
 }
 function sendChat(message) {
