@@ -1,0 +1,6 @@
+{
+  "name": "minecraft-ai-player-android-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embedded Android Node.js runtime bootstrap for Minecraft AI Player"
+}
