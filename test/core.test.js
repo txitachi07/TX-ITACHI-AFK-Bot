@@ -42,3 +42,34 @@ test('world observer tracks own position when runtime id is known', () => {
   world.onMove({ runtime_id: 1n, position: { x: 4, y: 5, z: 6 } });
   assert.deepEqual(world.snapshot().selfPosition, { x: 4, y: 5, z: 6 });
 });
+
+const { parseNaturalCommand } = require('../src/command-brain');
+
+test('natural-language brain maps common requests to safe structured intents', () => {
+  assert.deepEqual(parseNaturalCommand('collect 32 oak logs'), {
+    command: 'gather', arg: '32 oak logs', source: 'collect 32 oak logs'
+  });
+  assert.deepEqual(parseNaturalCommand('follow AG Ryuma'), {
+    command: 'follow', arg: 'AG Ryuma', source: 'follow AG Ryuma'
+  });
+  assert.deepEqual(parseNaturalCommand('go home'), {
+    command: 'home', arg: '', source: 'go home'
+  });
+  assert.equal(parseNaturalCommand('run an unknown task'), null);
+  assert.equal(parseNaturalCommand('x'.repeat(301)), null);
+});
+
+test('task router understands natural phrasing without claiming execution', () => {
+  const sent = [];
+  const saved = [];
+  const engine = new TaskEngine({
+    memory: { addTask(task){saved.push(task);}, addNote(){}, recentNotes(){return []}, recentTasks(){return []} },
+    sendChat: message => sent.push(message),
+    getStatus: () => ({status:'online',capabilities:{worldActions:false}}),
+    allowedPlayers:['Owner']
+  });
+  engine.handle('Owner', '!companion collect 32 oak logs');
+  assert.match(sent[0], /I understood: gather 32 oak logs/);
+  assert.equal(saved[0].command, 'gather');
+  assert.equal(saved[0].state, 'blocked');
+});
