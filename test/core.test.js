@@ -18,3 +18,27 @@ test('help and status are available to authorized player', () => {
   assert.match(sent[0], /follow/);
   assert.match(sent[1], /not enabled/);
 });
+
+
+const { WorldState } = require('../src/world-state');
+
+test('world observer tracks players and updates their positions', () => {
+  const world = new WorldState({ selfName: 'Companion' });
+  world.onStartGame({ runtime_entity_id: 1n, player_position: { x: 10, y: 64, z: 10 } });
+  world.onAddPlayer({ runtime_id: 2n, username: 'Owner', position: { x: 13, y: 64, z: 14 } });
+  let snapshot = world.snapshot();
+  assert.equal(snapshot.players[0].name, 'Owner');
+  assert.equal(snapshot.players[0].distance, 5);
+  world.onMove({ runtime_id: 2n, position: { x: 12, y: 64, z: 10 } });
+  snapshot = world.snapshot();
+  assert.equal(snapshot.players[0].distance, 2);
+  world.onRemove({ entity_id: 2n });
+  assert.equal(world.snapshot().players.length, 0);
+});
+
+test('world observer tracks own position when runtime id is known', () => {
+  const world = new WorldState({ selfName: 'Companion' });
+  world.onStartGame({ runtime_entity_id: 1n, player_position: { x: 1, y: 2, z: 3 } });
+  world.onMove({ runtime_id: 1n, position: { x: 4, y: 5, z: 6 } });
+  assert.deepEqual(world.snapshot().selfPosition, { x: 4, y: 5, z: 6 });
+});
