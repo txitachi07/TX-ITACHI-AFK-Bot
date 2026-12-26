@@ -1,10 +1,11 @@
-const ALLOWED = new Set(['status', 'help', 'stop', 'say', 'remember', 'memory', 'history', 'follow', 'home', 'explore', 'gather', 'mine', 'craft', 'build', 'farm', 'guard']);
+const ALLOWED = new Set(['status', 'help', 'stop', 'say', 'remember', 'memory', 'history', 'players', 'where', 'follow', 'home', 'explore', 'gather', 'mine', 'craft', 'build', 'farm', 'guard']);
 
 class TaskEngine {
-  constructor({ memory, sendChat, getStatus, allowedPlayers = [] }) {
+  constructor({ memory, sendChat, getStatus, getWorld = () => ({}), allowedPlayers = [] }) {
     this.memory = memory;
     this.sendChat = sendChat;
     this.getStatus = getStatus;
+    this.getWorld = getWorld;
     this.allowedPlayers = new Set(allowedPlayers.map(x => x.toLowerCase()).filter(Boolean));
     this.active = null;
     this.queue = [];
@@ -14,7 +15,7 @@ class TaskEngine {
     return this.allowedPlayers.has(String(player || '').toLowerCase());
   }
   help() {
-    return 'Commands: !companion status | help | say <message> | remember <note> | memory | history | follow <player> | home | explore | gather <item> | mine <block> | craft <item> | build | farm | guard | stop';
+    return 'Commands: !companion status | help | say <message> | remember <note> | memory | history | players | where | follow <player> | home | explore | gather <item> | mine <block> | craft <item> | build | farm | guard | stop';
   }
   handle(player, raw) {
     const input = String(raw || '').trim();
@@ -50,6 +51,16 @@ class TaskEngine {
     if (command === 'history') {
       const tasks = this.memory.recentTasks(3);
       this.sendChat(tasks.length ? 'Recent tasks: ' + tasks.map(t => t.command + ':' + t.result).join(' | ').slice(0, 180) : 'No task history yet.');
+      return true;
+    }
+    if (command === 'players') {
+      const players = this.getWorld().players || [];
+      this.sendChat(players.length ? 'Players detected: ' + players.slice(0, 5).map(p => p.name + (p.distance === null ? '' : ' (' + p.distance + ' blocks)')).join(', ') : 'No other players detected in the current view yet.');
+      return true;
+    }
+    if (command === 'where') {
+      const p = this.getWorld().selfPosition;
+      this.sendChat(p ? 'My position: X ' + p.x.toFixed(1) + ', Y ' + p.y.toFixed(1) + ', Z ' + p.z.toFixed(1) : 'My position is not available yet; waiting for world position data.');
       return true;
     }
     if (command === 'stop') {
