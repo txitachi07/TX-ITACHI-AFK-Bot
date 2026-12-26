@@ -1,0 +1,9 @@
+{
+  "name":"MCVerse Companion Control Centre",
+  "short_name":"MCVerse",
+  "start_url":"/app",
+  "display":"standalone",
+  "background_color":"#0b1220",
+  "theme_color":"#101827",
+  "description":"Monitor and prepare owner tasks for the MCVerse Minecraft companion."
+}
