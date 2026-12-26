@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { MemoryStore } = require('./src/memory-store');
 const { TaskEngine } = require('./src/task-engine');
 const { planTask } = require('./src/ai-planner');
+const { WorldState } = require('./src/world-state');
 
 const cfg = {
   host: process.env.MC_HOST || 'mcverse.aternos.me',
@@ -18,6 +19,7 @@ const cfg = {
   reconnect: process.env.AUTO_RECONNECT !== 'false'
 };
 const memory = new MemoryStore();
+const world = new WorldState({ selfName: process.env.BOT_GAMERTAG || '' });
 const state = { status:'starting', connected:false, spawned:false, startedAt:Date.now(), connectedAt:null, reconnectAttempts:0, lastError:null, lastChat:null };
 let client=null, timer=null, stopped=false;
 
@@ -28,7 +30,7 @@ function status() {
     uptimeSeconds:Math.floor((Date.now()-state.startedAt)/1000),
     connectedSeconds:state.connectedAt ? Math.floor((Date.now()-state.connectedAt)/1000) : 0,
     reconnectAttempts:state.reconnectAttempts, lastError:state.lastError, lastChat:state.lastChat,
-    recentTasks:memory.recentTasks(10), recentNotes:memory.recentNotes(10),
+    recentTasks:memory.recentTasks(10), recentNotes:memory.recentNotes(10), world:world.snapshot(),
     capabilities:{bedrockConnection:true,chat:state.spawned,worldActions:false,pathfinding:false,mining:false,crafting:false,building:false}
   };
 }
@@ -38,7 +40,7 @@ function sendChat(message) {
   if(!text || text.length>240) throw new Error('Chat message must be 1–240 characters.');
   client.queue('text',{type:'chat',needs_translation:false,source_name:client.username,xuid:'',platform_chat_id:'',filtered_message:text,message:text});
 }
-const tasks=new TaskEngine({memory,sendChat,getStatus:status,allowedPlayers:[...cfg.owners,'dashboard-owner']});
+const tasks=new TaskEngine({memory,sendChat,getStatus:status,getWorld:()=>world.snapshot(),allowedPlayers:[...cfg.owners,'dashboard-owner']});
 
 function reconnect() {
   if(stopped || !cfg.reconnect || timer) return;
@@ -70,6 +72,13 @@ function connect() {
       console.log('[Companion] Spawned as '+cfg.username);
       try{sendChat('MCVerse Companion AI online. Use !companion help.');}catch{}
     });
+    client.on('start_game', packet => world.onStartGame(packet));
+    client.on('add_player', packet => world.onAddPlayer(packet));
+    client.on('add_actor', packet => world.onAddEntity(packet));
+    client.on('move_player', packet => world.onMove(packet));
+    client.on('move_actor_absolute', packet => world.onMove(packet));
+    client.on('remove_actor', packet => world.onRemove(packet));
+    client.on('remove_entity', packet => world.onRemove(packet));
     client.on('text',(packet)=>{
       const message=String(packet.message||'').trim();
       const sender=String(packet.source_name||'').trim();
