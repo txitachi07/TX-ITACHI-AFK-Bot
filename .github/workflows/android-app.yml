@@ -23,6 +23,9 @@ jobs:
       - name: Generate Android platform project
         working-directory: companion_app
         run: flutter create --platforms=android --project-name minecraft_ai_player .
+      - name: Remove generated placeholder test
+        working-directory: companion_app
+        run: rm -f test/widget_test.dart
       - name: Install dependencies
         working-directory: companion_app
         run: flutter pub get
