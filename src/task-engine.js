@@ -1,3 +1,4 @@
+const { parseNaturalCommand } = require('./command-brain');
 const ALLOWED = new Set(['status', 'help', 'stop', 'say', 'remember', 'memory', 'history', 'players', 'where', 'follow', 'home', 'explore', 'gather', 'mine', 'craft', 'build', 'farm', 'guard']);
 
 class TaskEngine {
@@ -11,11 +12,10 @@ class TaskEngine {
     this.queue = [];
   }
   isAllowed(player) {
-    // Empty allowlist means chat commands are disabled, not open to every player.
     return this.allowedPlayers.has(String(player || '').toLowerCase());
   }
   help() {
-    return 'Commands: !companion status | help | say <message> | remember <note> | memory | history | players | where | follow <player> | home | explore | gather <item> | mine <block> | craft <item> | build | farm | guard | stop';
+    return 'Commands: !companion status | help | say <message> | remember <note> | memory | history | players | where | follow <player> | home | explore | gather <item> | mine <block> | craft <item> | build <description> | farm <crop> | guard <place> | stop. Natural phrases like "collect 32 oak logs" also work.';
   }
   handle(player, raw) {
     const input = String(raw || '').trim();
@@ -24,10 +24,17 @@ class TaskEngine {
       console.log('[Commands] Ignored command from non-authorized player:', player);
       return true;
     }
-    const parts = input.split(/\s+/);
-    const command = (parts[1] || 'help').toLowerCase();
-    const arg = parts.slice(2).join(' ').trim();
-    if (!ALLOWED.has(command)) { this.sendChat('Unknown command. Use !companion help.'); return true; }
+
+    const body = input.replace(/^!companion\s*/i, '').trim();
+    const parts = body.split(/\s+/);
+    let command = (parts[0] || 'help').toLowerCase();
+    let arg = parts.slice(1).join(' ').trim();
+    if (!ALLOWED.has(command)) {
+      const intent = parseNaturalCommand(body);
+      if (!intent) { this.sendChat('I could not understand that task. Use !companion help.'); return true; }
+      command = intent.command;
+      arg = intent.arg;
+    }
 
     if (command === 'help') return this.sendChat(this.help()), true;
     if (command === 'status') {
@@ -37,11 +44,15 @@ class TaskEngine {
     }
     if (command === 'say') {
       if (!arg) return this.sendChat('Usage: !companion say <message>'), true;
-      this.sendChat(arg.slice(0, 180)); this.memory.addTask({ by: player, command, result: 'chat sent' }); return true;
+      this.sendChat(arg.slice(0, 180));
+      this.memory.addTask({ by: player, command, args: arg, state: 'completed', result: 'chat sent' });
+      return true;
     }
     if (command === 'remember') {
       if (!arg) return this.sendChat('Usage: !companion remember <note>'), true;
-      this.memory.addNote(arg, player); this.sendChat('Saved that note to companion memory.'); return true;
+      this.memory.addNote(arg, player);
+      this.sendChat('Saved that note to companion memory.');
+      return true;
     }
     if (command === 'memory') {
       const notes = this.memory.recentNotes(3);
@@ -66,14 +77,14 @@ class TaskEngine {
     if (command === 'stop') {
       this.queue = [];
       this.active = null;
-      this.memory.addTask({ by: player, command, result: 'queue cleared' });
+      this.memory.addTask({ by: player, command, state: 'completed', result: 'queue cleared' });
       this.sendChat('Stopped queued companion tasks.');
       return true;
     }
     if (['follow','home','explore','gather','mine','craft','build','farm','guard'].includes(command)) {
-      const task = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), by: player, command, args: arg, state: 'blocked', result: 'World-action adapter is not installed in this Bedrock protocol build.' };
+      const task = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), by: player, command, args: arg, state: 'blocked', result: 'Intent understood; a tested Bedrock world-action adapter is still required.' };
       this.memory.addTask(task);
-      this.sendChat(command + ' is recognized, but world actions are not enabled yet. I will not pretend the task ran.');
+      this.sendChat('I understood: ' + command + (arg ? ' ' + arg : '') + '. I cannot perform world actions yet because the Bedrock action adapter is not connected.');
       return true;
     }
     return true;
