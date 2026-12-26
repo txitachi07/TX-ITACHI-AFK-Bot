@@ -16,7 +16,8 @@ class WorldState {
   }
 
   onStartGame(packet = {}) {
-    const runtimeId = packet.runtime_id ?? packet.runtime_entity_id;\n    if (runtimeId !== undefined) this.selfRuntimeId = String(runtimeId);
+    const runtimeId = packet.runtime_id ?? packet.runtime_entity_id;
+    if (runtimeId !== undefined) this.selfRuntimeId = String(runtimeId);
     const position = this.positionOf(packet);
     if (position) this.selfPosition = position;
     this.touch();
