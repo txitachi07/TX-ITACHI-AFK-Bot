@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1098249508012",
+    "project_id": "minecraft-ai-player",
+    "storage_bucket": "minecraft-ai-player.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1098249508012:android:10b2ca5e4874b4b7c63b09",
+        "android_client_info": {
+          "package_name": "com.txitachi07.minecraft_ai_player"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTDPJbUB3G71SF1V5EUgnoY3c8DMnHWXk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
