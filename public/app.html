@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="description" content="MCVerse Companion control centre">
+<link rel="manifest" href="/app.webmanifest"><title>MCVerse Companion</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#e8eef8}
+*{box-sizing:border-box}body{margin:0;padding:18px 14px 40px}main{max-width:760px;margin:auto}
+header{padding:18px 4px 20px}h1{font-size:27px;margin:0}p{color:#a9b8ce;line-height:1.5}
+.panel{background:#152238;border:1px solid #2b3d59;border-radius:16px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.pill{background:#20314b;padding:7px 11px;border-radius:999px;font-size:13px}
+label{display:block;color:#b9c7d9;font-size:13px;margin:12px 0 6px}
+input,textarea,button{width:100%;font:inherit;border-radius:10px;padding:12px;border:1px solid #3b506e;background:#0d1728;color:#f4f7fb}
+textarea{min-height:100px;resize:vertical}button{background:#2563eb;border:0;font-weight:700;margin-top:10px;cursor:pointer}
+button.secondary{background:#263952}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#0e192b;padding:12px;border-radius:11px;min-width:0}.metric small{display:block;color:#91a5bf}.metric strong{display:block;margin-top:5px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1728;padding:12px;border-radius:10px;color:#d3e1f4;max-height:260px;overflow:auto}
+.muted{font-size:12px;color:#8ea1bb}.ok{color:#86efac}.warn{color:#fbbf24}
+</style></head>
+<body><main>
+<header><div class="row"><span class="pill">MCVERSE</span><span class="pill">COMPANION CONTROL</span></div><h1>Companion Control Centre</h1><p>Monitor your Bedrock companion and prepare owner tasks from your phone—even when you're away from Minecraft.</p></header>
+<section class="panel"><h2>Connection</h2><div class="grid">
+<div class="metric"><small>Bot status</small><strong id="botStatus">Loading…</strong></div>
+<div class="metric"><small>Gamertag</small><strong id="gamertag">—</strong></div>
+<div class="metric"><small>Server</small><strong id="server">—</strong></div>
+<div class="metric"><small>Uptime</small><strong id="uptime">—</strong></div>
+</div><p class="muted" id="capabilities">Loading capabilities…</p><button class="secondary" id="refresh">Refresh status</button></section>
+<section class="panel"><h2>Owner access</h2><label for="token">Dashboard access token</label><input id="token" type="password" autocomplete="off" placeholder="Paste your Railway DASHBOARD_TOKEN"><p class="muted">Kept only for this browser tab session. Never share this token or place it in screenshots.</p><button class="secondary" id="saveToken">Use token for this session</button><div id="authMessage" class="muted"></div></section>
+<section class="panel"><h2>Give your companion a task</h2><p>Write what you want in ordinary language. The planner can prepare an intent for review; it will not move the bot or change the world until the required Bedrock action modules are implemented and enabled.</p>
+<label for="task">Owner instruction</label><textarea id="task" maxlength="500" placeholder="Example: Follow me. Or: Collect oak logs, return to base, store them in the wood chest, then wait here."></textarea>
+<button id="plan">Prepare task plan</button><div id="planMessage" class="muted"></div><h3>Plan preview</h3><pre id="planResult">No plan requested yet.</pre></section>
+<section class="panel"><h2>Recent activity</h2><pre id="history">No activity loaded.</pre></section>
+<footer class="muted">MCVerse Companion AI • Owner-only controls • This app reports actual capabilities and does not claim unexecuted tasks are complete.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let accessToken=sessionStorage.getItem('mcverse_owner_token')||'';
+$('token').value=accessToken;
+function headers(){return {'Content-Type':'application/json','Authorization':'Bearer '+accessToken};}
+async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw Error('Status request failed');const s=await r.json();$('botStatus').textContent=s.spawned?'Online in world':s.status;$('botStatus').className=s.spawned?'ok':'warn';$('gamertag').textContent=s.username;$('server').textContent=s.server;$('uptime').textContent=Math.floor(s.uptimeSeconds/60)+'m '+s.uptimeSeconds%60+'s';$('capabilities').textContent='World awareness: '+!!s.capabilities.worldAwareness+' • Movement: '+!!s.capabilities.pathfinding+' • Mining: '+!!s.capabilities.mining+' • Building: '+!!s.capabilities.building;$('history').textContent=JSON.stringify(s.recentTasks||[],null,2);}catch(e){$('botStatus').textContent='Unavailable';$('capabilities').textContent=e.message;}}
+$('saveToken').onclick=()=>{accessToken=$('token').value.trim();sessionStorage.setItem('mcverse_owner_token',accessToken);$('authMessage').textContent=accessToken?'Token set for this tab session.':'Token cleared.';};
+$('plan').onclick=async()=>{const request=$('task').value.trim();if(!request){$('planMessage').textContent='Enter an instruction first.';return;}if(!accessToken){$('planMessage').textContent='Set your owner token first.';return;}$('plan').disabled=true;$('planMessage').textContent='Preparing plan…';try{const r=await fetch('/api/plan',{method:'POST',headers:headers(),body:JSON.stringify({request})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not prepare plan');$('planResult').textContent=JSON.stringify(d,null,2);$('planMessage').textContent='Plan prepared for review. No in-world action was executed.';}catch(e){$('planMessage').textContent=e.message;}finally{$('plan').disabled=false;}};
+$('refresh').onclick=refresh;refresh();setInterval(refresh,5000);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/app-sw.js').catch(()=>{}));
+</script></body></html>
