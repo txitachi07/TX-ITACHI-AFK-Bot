@@ -29,6 +29,28 @@ jobs:
       - name: Install dependencies
         working-directory: companion_app
         run: flutter pub get
+      - name: Install Node.js Mobile native libraries
+        working-directory: companion_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          PLUGIN_DIR="$HOME/.pub-cache/hosted/pub.dev/node_flutter-0.0.4/android"
+          ARCHIVE="$RUNNER_TEMP/nodejs-mobile-android.zip"
+          EXTRACT="$RUNNER_TEMP/nodejs-mobile"
+          curl --fail --location --retry 3 "https://github.com/JaneaSystems/nodejs-mobile/releases/download/nodejs-mobile-v0.3.3/nodejs-mobile-v0.3.3-android.zip" --output "$ARCHIVE"
+          mkdir -p "$EXTRACT"
+          unzip -q "$ARCHIVE" -d "$EXTRACT"
+          SO_FILE="$(find "$EXTRACT" -type f -name libnode.so -print -quit)"
+          test -n "$SO_FILE"
+          BIN_DIR="$(dirname "$(dirname "$SO_FILE")")"
+          INCLUDE_FILE="$(find "$EXTRACT" -type f -path '*/include/node/node.h' -print -quit)"
+          test -n "$INCLUDE_FILE"
+          INCLUDE_DIR="$(dirname "$(dirname "$INCLUDE_FILE")")"
+          mkdir -p "$PLUGIN_DIR/libnode" "$PLUGIN_DIR/libs"
+          cp -a "$BIN_DIR" "$PLUGIN_DIR/libnode/"
+          cp -a "$BIN_DIR" "$PLUGIN_DIR/libs/"
+          cp -a "$INCLUDE_DIR" "$PLUGIN_DIR/libnode/"
+          test -f "$PLUGIN_DIR/libnode/bin/arm64-v8a/libnode.so"
       - name: Analyze
         working-directory: companion_app
         run: flutter analyze --no-fatal-infos
